@@ -1,0 +1,670 @@
+{
+  "info": {
+    "name": "TokioMarine - Transferencias API",
+    "description": "Collection dos endpoints REST de agendamento e consulta de transferências.\n\nBase path: `http://{{host}}:{{port}}/api/transfers`\n\n## Endpoints\n\n| Método | Rota | Descrição |\n|--------|------|-----------|\n| POST | /api/transfers | Agenda uma transferência (HTTP 201) |\n| GET | /api/transfers | Extrato paginado de agendamentos (HTTP 200) |\n| GET | /api/transfers/{id} | Consulta um agendamento pelo identificador (HTTP 200/404) |\n\n## Regras de taxa (agendado com N dias de antecedência)\n\n| Dias | Taxa fixa | Percentual |\n|------|-----------|------------|\n| 0 | 3,00 | 2,5% |\n| 1 a 10 | 12,00 | 0% |\n| 11 a 20 | 0,00 | 8,2% |\n| 21 a 30 | 0,00 | 6,9% |\n| 31 a 40 | 0,00 | 4,7% |\n| 41 a 50 | 0,00 | 1,7% |\n\nFórmula: `taxa = taxaFixa + (valorOriginal x percentual)`. Acima de 50 dias não há faixa aplicável (HTTP 422 - TAXA_NAO_APLICAVEL).\n\n## Corpo do POST\n\n```json\n{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"2026-12-20\"\n}\n```\n\n- `sourceAccount`/`destinationAccount`: exatamente 10 dígitos numéricos.\n- `amount`: valor maior que zero.\n- `transferDate`: data (yyyy-MM-dd) igual ou posterior à data atual.\n\nA variável `{{transferId}}` é preenchida automaticamente pelo teste da requisição de agendamento e reutilizada na consulta por identificador.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "host",
+      "value": "localhost"
+    },
+    {
+      "key": "port",
+      "value": "8080"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://{{host}}:{{port}}"
+    },
+    {
+      "key": "transferId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Agendamentos",
+      "description": "Agendamento de transferências cobrindo todas as faixas de taxa.",
+      "item": [
+        {
+          "name": "Agendar - Hoje (taxa fixa 3,00 + 2,5%)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Campos da resposta presentes', () => {",
+                  "  pm.expect(body).to.have.property('id');",
+                  "  pm.expect(body).to.have.property('sourceAccount');",
+                  "  pm.expect(body).to.have.property('destinationAccount');",
+                  "  pm.expect(body).to.have.property('amount');",
+                  "  pm.expect(body).to.have.property('fee');",
+                  "  pm.expect(body).to.have.property('totalAmount');",
+                  "  pm.expect(body).to.have.property('transferDate');",
+                  "  pm.expect(body).to.have.property('scheduledAt');",
+                  "});",
+                  "pm.collectionVariables.set('transferId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda uma transferência para o próprio dia. Faixa de 0 dia: taxa = 3,00 + (1000,00 x 2,5%) = 28,00; total = 1028,00. Retorna HTTP 201 com o agendamento criado."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - Ate 10 dias (taxa fixa 12,00)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 5);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda com 5 dias de antecedência (faixa de 1 a 10 dias): taxa = 12,00; total = 1012,00."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - 11 a 20 dias (8,2%)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 15);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda com 15 dias de antecedência (faixa de 11 a 20 dias): taxa = 0,00 + (1000,00 x 8,2%) = 82,00; total = 1082,00."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - 21 a 30 dias (6,9%)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 25);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda com 25 dias de antecedência (faixa de 21 a 30 dias): taxa = 1000,00 x 6,9% = 69,00; total = 1069,00."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - 31 a 40 dias (4,7%)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 35);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda com 35 dias de antecedência (faixa de 31 a 40 dias): taxa = 1000,00 x 4,7% = 47,00; total = 1047,00."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - 41 a 50 dias (1,7%)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 45);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('transferId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Agenda com 45 dias de antecedência (faixa de 41 a 50 dias): taxa = 1000,00 x 1,7% = 17,00; total = 1017,00."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Consultas",
+      "description": "Extrato paginado e consulta por identificador.",
+      "item": [
+        {
+          "name": "Listar extrato (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Metadados de paginacao presentes', () => {",
+                  "  pm.expect(body).to.have.property('content');",
+                  "  pm.expect(body).to.have.property('page');",
+                  "  pm.expect(body).to.have.property('size');",
+                  "  pm.expect(body).to.have.property('totalElements');",
+                  "  pm.expect(body).to.have.property('totalPages');",
+                  "  pm.expect(body).to.have.property('first');",
+                  "  pm.expect(body).to.have.property('last');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "Numero da pagina (padrao 0; nao pode ser negativo)."
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "description": "Itens por pagina (padrao 10; minimo 1, maximo 100)."
+                }
+              ]
+            },
+            "description": "Retorna o extrato paginado de agendamentos. Pagina default: page=0, size=10."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar por identificador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Identificador corresponde ao agendado', () => pm.expect(body.id).to.eql(pm.collectionVariables.get('transferId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}"]
+            },
+            "description": "Consulta um agendamento pelo identificador. A variavel {{transferId}} e capturada automaticamente pelo teste das requisicoes de agendamento."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cenarios de erro",
+      "description": "Requisicoes que violam regras de validacao ou de negocio.",
+      "item": [
+        {
+          "name": "Agendar - Conta com formato invalido (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Corpo de ErrorResponse', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('status');",
+                  "  pm.expect(body).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"123\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "sourceAccount deve conter exatamente 10 digitos numericos; Bean Validation rejeita com HTTP 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - Valor menor ou igual a zero (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 0.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "amount deve ser maior que zero (minimo 0.01); Bean Validation rejeita com HTTP 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - Data no passado (400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() - 1);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "A data de transferencia nao pode ser anterior a data atual; regra de dominio TRANSFERENCIA_INVALIDA retorna HTTP 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Agendar - Antecedencia acima de 50 dias (422)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 60);",
+                  "const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                  "pm.collectionVariables.set('transferDate', iso);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422 Unprocessable Entity', () => pm.response.to.have.status(422));",
+                  "pm.test('Codigo de erro TAXA_NAO_APLICAVEL', () => pm.expect(pm.response.json().message).to.include('faixa de taxa'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"{{transferDate}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"]
+            },
+            "description": "Nao existe faixa de taxa para agendamentos com mais de 50 dias de antecedencia; dominio retorna HTTP 422 (TAXA_NAO_APLICAVEL)."
+          },
+          "response": []
+        },
+        {
+          "name": "Listar - size invalido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers?page=0&size=101",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "101",
+                  "description": "Acima do maximo permitido (100)."
+                }
+              ]
+            },
+            "description": "size deve ficar entre 1 e 100; a violacao de constraint em parametro de consulta retorna HTTP 400."
+          },
+          "response": []
+        },
+        {
+          "name": "Consultar identificador inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Identificador inexistente retorna HTTP 404 (TRANSFERENCIA_NAO_ENCONTRADA)."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
