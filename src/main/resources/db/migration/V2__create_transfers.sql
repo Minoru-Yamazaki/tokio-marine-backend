@@ -5,7 +5,7 @@ CREATE TABLE transfers (
     amount               DECIMAL(19,2)  NOT NULL,
     fee                  DECIMAL(19,2)  NOT NULL,
     transfer_date        DATE           NOT NULL,
-    scheduled_at         DATE           NOT NULL,
+    scheduled_at         TIMESTAMP      NOT NULL,
     CONSTRAINT pk_transfers PRIMARY KEY (id),
     CONSTRAINT chk_different_accounts CHECK (source_account <> destination_account),
     CONSTRAINT chk_amount_positive     CHECK (amount > 0),

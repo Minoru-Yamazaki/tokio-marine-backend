@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,13 +17,14 @@ class TransferTest {
 
     private static final UUID ID = UUID.randomUUID();
     private static final LocalDate HOJE = LocalDate.of(2026, 12, 20);
+    private static final LocalDateTime AGORA = LocalDateTime.of(2026, 12, 20, 10, 30, 15);
 
     private Transfer nova(Money amount, Money fee, LocalDate transferDate,
                          String source, String destination) {
         return new Transfer(ID,
                 new AccountNumber(source),
                 new AccountNumber(destination),
-                amount, fee, transferDate, HOJE);
+                amount, fee, transferDate, AGORA);
     }
 
     @Test

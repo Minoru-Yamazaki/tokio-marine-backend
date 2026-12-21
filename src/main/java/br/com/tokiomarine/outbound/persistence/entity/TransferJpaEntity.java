@@ -11,6 +11,7 @@ import javax.persistence.Id;
 import javax.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Entidade JPA que representa um agendamento de transferência na tabela {@code transfers}.
@@ -52,7 +53,7 @@ public class TransferJpaEntity {
     @Column(name = "transfer_date", nullable = false)
     private LocalDate transferDate;
 
-    /** Data em que o agendamento foi registrado. */
+    /** Data e hora em que o agendamento foi registrado. */
     @Column(name = "scheduled_at", nullable = false)
-    private LocalDate scheduledAt;
+    private LocalDateTime scheduledAt;
 }

@@ -2,11 +2,13 @@ package br.com.tokiomarine.inbound.rest.response;
 
 import br.com.tokiomarine.core.application.dto.TransferResult;
 import br.com.tokiomarine.core.domain.model.Transfer;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -25,7 +27,10 @@ public class TransferResponse {
     private final BigDecimal fee;
     private final BigDecimal totalAmount;
     private final LocalDate transferDate;
-    private final LocalDate scheduledAt;
+
+    /** Data e hora do agendamento, no formato {@code yyyy-MM-dd HH:mm:ss}. */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private final LocalDateTime scheduledAt;
 
     /**
      * Converte um resultado de caso de uso para a resposta REST.
