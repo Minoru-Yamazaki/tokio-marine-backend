@@ -2,6 +2,7 @@ package br.com.tokiomarine.inbound.rest.controller;
 
 import br.com.tokiomarine.core.application.dto.ScheduleTransferCommand;
 import br.com.tokiomarine.core.application.dto.TransferResult;
+import br.com.tokiomarine.core.application.usecase.DeleteTransferUseCase;
 import br.com.tokiomarine.core.application.usecase.GetTransferUseCase;
 import br.com.tokiomarine.core.application.usecase.ListTransfersUseCase;
 import br.com.tokiomarine.core.application.usecase.ScheduleTransferUseCase;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,6 +41,7 @@ public class TransferController {
     private final ScheduleTransferUseCase scheduleTransferUseCase;
     private final GetTransferUseCase getTransferUseCase;
     private final ListTransfersUseCase listTransfersUseCase;
+    private final DeleteTransferUseCase deleteTransferUseCase;
 
     /**
      * Agenda uma nova transferência.
@@ -80,5 +83,16 @@ public class TransferController {
     @GetMapping("/{id}")
     public TransferResponse get(@PathVariable UUID id) {
         return TransferResponse.from(getTransferUseCase.execute(id));
+    }
+
+    /**
+     * Exclui um agendamento pelo identificador.
+     *
+     * @return HTTP 204 em caso de sucesso, ou HTTP 404 caso não exista
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        deleteTransferUseCase.execute(id);
+        return ResponseEntity.noContent().build();
     }
 }

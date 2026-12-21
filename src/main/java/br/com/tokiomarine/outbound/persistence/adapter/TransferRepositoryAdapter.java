@@ -38,6 +38,11 @@ public class TransferRepositoryAdapter implements TransferRepository {
     }
 
     @Override
+    public void deleteById(UUID id) {
+        springDataRepository.deleteById(id.toString());
+    }
+
+    @Override
     public Page<Transfer> findAll(Pageable pageable) {
         Page<TransferJpaEntity> page = springDataRepository.findAllOrdered(pageable);
         return page.map(mapper::toDomain);
