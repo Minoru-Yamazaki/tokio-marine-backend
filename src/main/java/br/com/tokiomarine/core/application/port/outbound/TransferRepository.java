@@ -32,6 +32,16 @@ public interface TransferRepository {
     Optional<Transfer> findById(UUID id);
 
     /**
+     * Exclui um agendamento pelo identificador.
+     *
+     * <p>Não lança erro caso o identificador não exista; a verificação
+     * de existência é responsabilidade do caso de uso.
+     *
+     * @param id identificador do agendamento
+     */
+    void deleteById(UUID id);
+
+    /**
      * Consulta os agendamentos de forma paginada.
      *
      * <p>A ordenação é fixa: data de agendamento decrescente e

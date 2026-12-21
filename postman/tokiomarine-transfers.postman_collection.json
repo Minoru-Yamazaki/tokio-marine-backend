@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "TokioMarine - Transferencias API",
-    "description": "Collection dos endpoints REST de agendamento e consulta de transferências.\n\nBase path: `http://{{host}}:{{port}}/api/transfers`\n\n## Endpoints\n\n| Método | Rota | Descrição |\n|--------|------|-----------|\n| POST | /api/transfers | Agenda uma transferência (HTTP 201) |\n| GET | /api/transfers | Extrato paginado de agendamentos (HTTP 200) |\n| GET | /api/transfers/{id} | Consulta um agendamento pelo identificador (HTTP 200/404) |\n\n## Regras de taxa (agendado com N dias de antecedência)\n\n| Dias | Taxa fixa | Percentual |\n|------|-----------|------------|\n| 0 | 3,00 | 2,5% |\n| 1 a 10 | 12,00 | 0% |\n| 11 a 20 | 0,00 | 8,2% |\n| 21 a 30 | 0,00 | 6,9% |\n| 31 a 40 | 0,00 | 4,7% |\n| 41 a 50 | 0,00 | 1,7% |\n\nFórmula: `taxa = taxaFixa + (valorOriginal x percentual)`. Acima de 50 dias não há faixa aplicável (HTTP 422 - TAXA_NAO_APLICAVEL).\n\n## Corpo do POST\n\n```json\n{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"2026-12-20\"\n}\n```\n\n- `sourceAccount`/`destinationAccount`: exatamente 10 dígitos numéricos.\n- `amount`: valor maior que zero.\n- `transferDate`: data (yyyy-MM-dd) igual ou posterior à data atual.\n\nA variável `{{transferId}}` é preenchida automaticamente pelo teste da requisição de agendamento e reutilizada na consulta por identificador.",
+    "description": "Collection dos endpoints REST de agendamento e consulta de transferências.\n\nBase path: `http://{{host}}:{{port}}/api/transfers`\n\n## Endpoints\n\n| Método | Rota | Descrição |\n|--------|------|-----------|\n| POST | /api/transfers | Agenda uma transferência (HTTP 201) |\n| GET | /api/transfers | Extrato paginado de agendamentos (HTTP 200) |\n| GET | /api/transfers/{id} | Consulta um agendamento pelo identificador (HTTP 200/404) |\n| DELETE | /api/transfers/{id} | Exclui um agendamento pelo identificador (HTTP 204/404) |\n\n## Regras de taxa (agendado com N dias de antecedência)\n\n| Dias | Taxa fixa | Percentual |\n|------|-----------|------------|\n| 0 | 3,00 | 2,5% |\n| 1 a 10 | 12,00 | 0% |\n| 11 a 20 | 0,00 | 8,2% |\n| 21 a 30 | 0,00 | 6,9% |\n| 31 a 40 | 0,00 | 4,7% |\n| 41 a 50 | 0,00 | 1,7% |\n\nFórmula: `taxa = taxaFixa + (valorOriginal x percentual)`. Acima de 50 dias não há faixa aplicável (HTTP 422 - TAXA_NAO_APLICAVEL).\n\n## Corpo do POST\n\n```json\n{\n  \"sourceAccount\": \"0000000001\",\n  \"destinationAccount\": \"0000000002\",\n  \"amount\": 1000.00,\n  \"transferDate\": \"2026-12-20\"\n}\n```\n\n- `sourceAccount`/`destinationAccount`: exatamente 10 dígitos numéricos.\n- `amount`: valor maior que zero.\n- `transferDate`: data (yyyy-MM-dd) igual ou posterior à data atual.\n\nA variável `{{transferId}}` é preenchida automaticamente pelo teste da requisição de agendamento e reutilizada na consulta por identificador.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -404,6 +404,31 @@
             "description": "Consulta um agendamento pelo identificador. A variavel {{transferId}} e capturada automaticamente pelo teste das requisicoes de agendamento."
           },
           "response": []
+        },
+        {
+          "name": "Excluir por identificador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/{{transferId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "{{transferId}}"]
+            },
+            "description": "Exclui um agendamento pelo identificador (HTTP 204). A variavel {{transferId}} e capturada automaticamente pelo teste das requisicoes de agendamento."
+          },
+          "response": []
         }
       ]
     },
@@ -661,6 +686,31 @@
               "path": ["api", "transfers", "00000000-0000-0000-0000-000000000000"]
             },
             "description": "Identificador inexistente retorna HTTP 404 (TRANSFERENCIA_NAO_ENCONTRADA)."
+          },
+          "response": []
+        },
+        {
+          "name": "Excluir identificador inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/transfers/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "transfers", "00000000-0000-0000-0000-000000000000"]
+            },
+            "description": "Excluir um identificador inexistente retorna HTTP 404 (TRANSFERENCIA_NAO_ENCONTRADA)."
           },
           "response": []
         }

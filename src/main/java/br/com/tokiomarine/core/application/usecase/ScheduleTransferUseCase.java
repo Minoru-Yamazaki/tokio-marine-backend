@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -45,13 +46,13 @@ public class ScheduleTransferUseCase {
      */
     @Transactional
     public TransferResult execute(ScheduleTransferCommand command) {
-        LocalDate scheduledAt = LocalDate.now(clock);
+        LocalDateTime scheduledAt = LocalDateTime.now(clock);
         LocalDate transferDate = command.getTransferDate();
 
         if (transferDate == null) {
             throw DomainException.invalidTransfer("A data de transferência não pode ser nula.");
         }
-        if (transferDate.isBefore(scheduledAt)) {
+        if (transferDate.isBefore(scheduledAt.toLocalDate())) {
             throw DomainException.invalidTransfer(
                     "A data de transferência não pode ser anterior à data atual.");
         }
@@ -60,7 +61,7 @@ public class ScheduleTransferUseCase {
         AccountNumber destination = new AccountNumber(command.getDestinationAccount());
         Money amount = Money.of(command.getAmount());
 
-        long days = ChronoUnit.DAYS.between(scheduledAt, transferDate);
+        long days = ChronoUnit.DAYS.between(scheduledAt.toLocalDate(), transferDate);
         List<TransferFeeRange> ranges = feeRangeRepository.findAll();
         Money fee = feeCalculator.calculate(amount, (int) days, ranges);
 

@@ -6,6 +6,7 @@ import br.com.tokiomarine.core.domain.valueobject.Money;
 import lombok.Getter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -30,7 +31,7 @@ public final class Transfer {
     private final Money         amount;
     private final Money         fee;
     private final LocalDate     transferDate;
-    private final LocalDate     scheduledAt;
+    private final LocalDateTime scheduledAt;
 
     public Transfer(UUID id,
                     AccountNumber sourceAccount,
@@ -38,7 +39,7 @@ public final class Transfer {
                     Money amount,
                     Money fee,
                     LocalDate transferDate,
-                    LocalDate scheduledAt) {
+                    LocalDateTime scheduledAt) {
 
         if (sourceAccount == null) {
             throw DomainException.invalidTransfer("A conta de origem não pode ser nula.");
@@ -63,7 +64,7 @@ public final class Transfer {
         if (scheduledAt == null) {
             throw DomainException.invalidTransfer("A data de agendamento não pode ser nula.");
         }
-        if (transferDate.isBefore(scheduledAt)) {
+        if (transferDate.isBefore(scheduledAt.toLocalDate())) {
             throw DomainException.invalidTransfer(
                     "A data de transferência deve ser igual ou posterior à data de agendamento.");
         }

@@ -6,6 +6,7 @@ import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -25,7 +26,7 @@ public class TransferResult {
     private final BigDecimal fee;
     private final BigDecimal totalAmount;
     private final LocalDate transferDate;
-    private final LocalDate scheduledAt;
+    private final LocalDateTime scheduledAt;
 
     /**
      * Converte um modelo de domínio para o resultado.
